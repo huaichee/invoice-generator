@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Actions\Invoices\DuplicateInvoice;
 use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class InvoiceDuplicateController extends Controller
@@ -15,7 +14,6 @@ class InvoiceDuplicateController extends Controller
      */
     public function store(Invoice $invoice, DuplicateInvoice $duplicateInvoice): RedirectResponse
     {
-        Gate::authorize('view', $invoice);
 
         $copy = $duplicateInvoice->handle($invoice);
 

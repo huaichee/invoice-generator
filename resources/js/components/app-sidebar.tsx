@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
-import { FileText } from 'lucide-react';
+import { FileText, Palette } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
+import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
@@ -12,6 +12,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { edit as editAppearance } from '@/routes/appearance';
 import { index as invoicesIndex } from '@/routes/invoices';
 import type { NavItem } from '@/types';
 
@@ -20,6 +21,14 @@ const mainNavItems: NavItem[] = [
         title: 'Invoices',
         href: invoicesIndex(),
         icon: FileText,
+    },
+];
+
+const footerNavItems: NavItem[] = [
+    {
+        title: 'Appearance',
+        href: editAppearance(),
+        icon: Palette,
     },
 ];
 
@@ -43,7 +52,7 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavUser />
+                <NavFooter items={footerNavItems} />
             </SidebarFooter>
         </Sidebar>
     );

@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,7 +21,6 @@ class InvoiceFactory extends Factory
         $issueDate = fake()->dateTimeBetween('-1 year');
 
         return [
-            'user_id' => User::factory(),
             'number' => 'INV-'.fake()->unique()->numerify('#####'),
             'issue_date' => $issueDate,
             'due_date' => (clone $issueDate)->modify('+30 days'),

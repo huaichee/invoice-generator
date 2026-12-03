@@ -14,16 +14,14 @@ trait InvoiceValidationRules
      *
      * @return array<string, array<int, Unique|ValidationRule|array<mixed>|string>>
      */
-    protected function invoiceRules(int $userId, ?int $ignoreInvoiceId = null): array
+    protected function invoiceRules(?int $ignoreInvoiceId = null): array
     {
         return [
             'number' => [
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('invoices', 'number')
-                    ->where('user_id', $userId)
-                    ->ignore($ignoreInvoiceId),
+                Rule::unique('invoices', 'number')->ignore($ignoreInvoiceId),
             ],
             'issue_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:issue_date'],

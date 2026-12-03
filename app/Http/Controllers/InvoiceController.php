@@ -14,7 +14,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -22,11 +21,11 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class InvoiceController extends Controller
 {
     /**
-     * Display the user's invoices, newest first.
+     * Display the invoices, newest first.
      */
     public function index(Request $request): Response
     {
-        $invoices = $request->user()->invoices()
+        $invoices = Invoice::query()
             ->with('items')
             ->withCount('appendices')
             ->latest('issue_date')
@@ -42,20 +41,19 @@ class InvoiceController extends Controller
     /**
      * Show the form for creating a new invoice.
      *
-     * The sender details, currency and tax rate are carried over from the user's latest invoice.
+     * The sender details, currency and tax rate are carried over from the latest invoice.
      */
-    public function create(Request $request, GenerateInvoiceNumber $generateInvoiceNumber): Response
+    public function create(GenerateInvoiceNumber $generateInvoiceNumber): Response
     {
-        $user = $request->user();
-        $latestInvoice = $user->invoices()->latest('id')->first();
+        $latestInvoice = Invoice::query()->latest('id')->first();
 
         return Inertia::render('invoices/create', [
             'defaults' => [
-                'number' => $generateInvoiceNumber->handle($user),
+                'number' => $generateInvoiceNumber->handle(),
                 'issue_date' => today()->toDateString(),
                 'due_date' => today()->addDays(30)->toDateString(),
                 'currency' => $latestInvoice->currency ?? config()->string('invoices.default_currency'),
-                'from_name' => $latestInvoice->from_name ?? $user->name,
+                'from_name' => $latestInvoice->from_name ?? '',
                 'from_details' => $latestInvoice->from_details ?? '',
                 'tax_rate' => $latestInvoice->tax_rate ?? '0',
             ],
@@ -68,7 +66,7 @@ class InvoiceController extends Controller
     public function store(StoreInvoiceRequest $request, AttachAppendix $attachAppendix): RedirectResponse
     {
         $invoice = DB::transaction(function () use ($request): Invoice {
-            $invoice = $request->user()->invoices()->create($request->safe()->except(['items', 'appendices']));
+            $invoice = Invoice::query()->create($request->safe()->except(['items', 'appendices']));
 
             /** @var array<int, array{description: string, quantity: numeric-string, unit_price: numeric-string}> $items */
             $items = $request->validated('items');
@@ -94,7 +92,6 @@ class InvoiceController extends Controller
      */
     public function show(Request $request, Invoice $invoice): Response
     {
-        Gate::authorize('view', $invoice);
 
         $invoice->load(['items', 'appendices']);
 
@@ -108,7 +105,6 @@ class InvoiceController extends Controller
      */
     public function edit(Request $request, Invoice $invoice): Response
     {
-        Gate::authorize('update', $invoice);
 
         $invoice->load(['items', 'appendices']);
 
@@ -150,7 +146,6 @@ class InvoiceController extends Controller
      */
     public function destroy(Invoice $invoice): RedirectResponse
     {
-        Gate::authorize('delete', $invoice);
 
         $invoice->delete();
 

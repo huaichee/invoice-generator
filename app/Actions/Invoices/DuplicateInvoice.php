@@ -24,7 +24,7 @@ class DuplicateInvoice
                 : (int) $invoice->issue_date->diffInDays($invoice->due_date);
 
             $copy = $invoice->replicate(['number', 'issue_date', 'due_date']);
-            $copy->number = $this->generateInvoiceNumber->handle($invoice->user);
+            $copy->number = $this->generateInvoiceNumber->handle();
             $copy->issue_date = today();
             $copy->due_date = $paymentTermInDays === null ? null : today()->addDays($paymentTermInDays);
             $copy->save();

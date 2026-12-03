@@ -2,7 +2,6 @@
 
 use App\Jobs\ReadAppendixLineItem;
 use App\Models\Invoice;
-use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -20,11 +19,10 @@ function appendixWithSuggestion(Invoice $invoice): Media
 }
 
 it('shows the suggestion on the edit page', function () {
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->withItems(1)->create();
+    $invoice = Invoice::factory()->withItems(1)->create();
     appendixWithSuggestion($invoice);
 
-    $this->actingAs($user)
+    $this
         ->get(route('invoices.edit', $invoice))
         ->assertInertia(fn (Assert $page) => $page
             ->where('invoice.appendices.0.line_item_suggestion', [
@@ -36,11 +34,10 @@ it('shows the suggestion on the edit page', function () {
 });
 
 it('dismisses the suggestion', function () {
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->create();
+    $invoice = Invoice::factory()->create();
     $appendix = appendixWithSuggestion($invoice);
 
-    $this->actingAs($user)
+    $this
         ->delete(route('invoices.appendices.suggestion.destroy', [$invoice, $appendix]))
         ->assertRedirect();
 
@@ -51,11 +48,11 @@ it('dismisses the suggestion', function () {
     ]);
 });
 
-it('responds 404 when dismissing a suggestion on another user\'s invoice', function () {
+it('responds 404 when dismissing a suggestion through a different invoice', function () {
     $invoice = Invoice::factory()->create();
-    $appendix = appendixWithSuggestion($invoice);
+    $appendix = appendixWithSuggestion(Invoice::factory()->create());
 
-    $this->actingAs(User::factory()->create())
+    $this
         ->delete(route('invoices.appendices.suggestion.destroy', [$invoice, $appendix]))
         ->assertNotFound();
 

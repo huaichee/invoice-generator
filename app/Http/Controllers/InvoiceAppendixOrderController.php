@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -16,7 +15,6 @@ class InvoiceAppendixOrderController extends Controller
      */
     public function __invoke(Request $request, Invoice $invoice): RedirectResponse
     {
-        Gate::authorize('update', $invoice);
 
         $appendixIds = $invoice->appendices()->pluck('id');
 

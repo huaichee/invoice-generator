@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Invoice;
-use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
@@ -44,10 +43,9 @@ function attachFixture(Invoice $invoice, string $fixture): void
 }
 
 it('opens the invoice as a single A4 portrait page when there are no appendices', function () {
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->withItems(3)->create(['number' => 'INV/0042']);
+    $invoice = Invoice::factory()->withItems(3)->create(['number' => 'INV/0042']);
 
-    $response = $this->actingAs($user)->get(route('invoices.pdf', $invoice));
+    $response = $this->get(route('invoices.pdf', $invoice));
 
     $response->assertOk()
         ->assertHeader('Content-Type', 'application/pdf')
@@ -58,17 +56,15 @@ it('opens the invoice as a single A4 portrait page when there are no appendices'
 });
 
 it('downloads the PDF as an attachment when requested', function () {
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->withItems(1)->create(['number' => 'INV-0042']);
+    $invoice = Invoice::factory()->withItems(1)->create(['number' => 'INV-0042']);
 
-    $this->actingAs($user)
+    $this
         ->get(route('invoices.pdf', [$invoice, 'download' => 1]))
         ->assertHeader('Content-Disposition', 'attachment; filename="Invoice INV-0042.pdf"');
 });
 
 it('places appendix pages and images two per A4 landscape page after the invoice', function (int $imageCount, int $expectedSheets) {
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->withItems(1)->create();
+    $invoice = Invoice::factory()->withItems(1)->create();
     attachFixture($invoice, 'two-page.pdf');
 
     for ($number = 1; $number <= $imageCount; $number++) {
@@ -76,7 +72,7 @@ it('places appendix pages and images two per A4 landscape page after the invoice
             ->toMediaCollection(Invoice::APPENDIX_COLLECTION);
     }
 
-    $response = $this->actingAs($user)->get(route('invoices.pdf', $invoice));
+    $response = $this->get(route('invoices.pdf', $invoice));
 
     $response->assertOk();
     expect(exportedPages($response->getContent()))->toBe([
@@ -90,8 +86,7 @@ it('places appendix pages and images two per A4 landscape page after the invoice
 ]);
 
 it('includes PNG images with transparency', function () {
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->withItems(1)->create();
+    $invoice = Invoice::factory()->withItems(1)->create();
     $image = imagecreatetruecolor(40, 60);
     imagesavealpha($image, true);
     imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
@@ -101,7 +96,7 @@ it('includes PNG images with transparency', function () {
         ->usingFileName('transparent.png')
         ->toMediaCollection(Invoice::APPENDIX_COLLECTION);
 
-    $response = $this->actingAs($user)->get(route('invoices.pdf', $invoice));
+    $response = $this->get(route('invoices.pdf', $invoice));
 
     expect(exportedPages($response->getContent()))->toHaveCount(2);
 });
@@ -113,24 +108,22 @@ it('rewrites PDFs with compressed cross-reference streams using Ghostscript', fu
         $this->markTestSkipped("Ghostscript ({$ghostscript}) is not installed.");
     }
 
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->withItems(1)->create();
+    $invoice = Invoice::factory()->withItems(1)->create();
     attachFixture($invoice, 'two-page-compressed-xref.pdf');
 
-    $response = $this->actingAs($user)->get(route('invoices.pdf', $invoice));
+    $response = $this->get(route('invoices.pdf', $invoice));
 
     $response->assertOk();
     expect(array_column(exportedPages($response->getContent()), 'orientation'))->toBe(['P', 'L']);
 });
 
 it('returns to the invoice with an error when an appendix cannot be read', function () {
-    $user = User::factory()->create();
-    $invoice = Invoice::factory()->for($user)->withItems(1)->create();
+    $invoice = Invoice::factory()->withItems(1)->create();
     $invoice->addMediaFromString("%PDF-1.4\nthis is not really a PDF")
         ->usingFileName('broken.pdf')
         ->toMediaCollection(Invoice::APPENDIX_COLLECTION);
 
-    $this->actingAs($user)
+    $this
         ->get(route('invoices.pdf', $invoice))
         ->assertRedirect(route('invoices.show', $invoice))
         ->assertInertiaFlash('toast', [

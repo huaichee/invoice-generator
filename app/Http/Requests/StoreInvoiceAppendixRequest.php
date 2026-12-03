@@ -5,22 +5,11 @@ namespace App\Http\Requests;
 use App\Concerns\InvoiceValidationRules;
 use App\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rules\File;
 
 class StoreInvoiceAppendixRequest extends FormRequest
 {
     use InvoiceValidationRules;
-
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        Gate::authorize('update', $this->invoice());
-
-        return true;
-    }
 
     /**
      * Get the validation rules that apply to the request.

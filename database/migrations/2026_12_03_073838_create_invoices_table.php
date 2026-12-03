@@ -13,8 +13,7 @@ return new class extends Migration
     {
         Schema::create('invoices', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('number');
+            $table->string('number')->unique();
             $table->date('issue_date');
             $table->date('due_date')->nullable();
             $table->string('currency', 3);
@@ -26,8 +25,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
 
-            $table->unique(['user_id', 'number']);
-            $table->index(['user_id', 'issue_date']);
+            $table->index('issue_date');
         });
     }
 

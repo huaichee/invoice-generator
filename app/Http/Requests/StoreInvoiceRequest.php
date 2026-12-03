@@ -31,7 +31,7 @@ class StoreInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            ...$this->invoiceRules($this->user()->id),
+            ...$this->invoiceRules(),
             'appendices' => ['nullable', 'array', 'max:20'],
             'appendices.*' => $this->appendixFileRules(),
         ];

@@ -2,7 +2,6 @@
 
 use App\Jobs\ReadAppendixLineItem;
 use App\Models\Invoice;
-use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -20,11 +19,10 @@ function attachAppendix(Invoice $invoice, string $fileName = 'receipt.png'): Med
 
 describe('store', function () {
     it('appends the uploaded files after the existing appendices', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
         attachAppendix($invoice, 'first.png');
 
-        $this->actingAs($user)
+        $this
             ->post(route('invoices.appendices.store', $invoice), [
                 'files' => [
                     UploadedFile::fake()->createWithContent('bill.pdf', file_get_contents(base_path('tests/Fixtures/two-page.pdf'))),
@@ -38,10 +36,9 @@ describe('store', function () {
     });
 
     it('queues reading each uploaded file for a line item suggestion', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
 
-        $this->actingAs($user)->post(route('invoices.appendices.store', $invoice), [
+        $this->post(route('invoices.appendices.store', $invoice), [
             'files' => [UploadedFile::fake()->image('water.png')],
         ]);
 
@@ -52,10 +49,9 @@ describe('store', function () {
     });
 
     it('rejects files that are not PDF, PNG or JPEG', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
 
-        $this->actingAs($user)
+        $this
             ->post(route('invoices.appendices.store', $invoice), [
                 'files' => [UploadedFile::fake()->createWithContent('payload.html', '<html></html>')],
             ])
@@ -64,36 +60,22 @@ describe('store', function () {
 
     it('rejects files larger than the configured limit', function () {
         config(['invoices.appendix_max_kilobytes' => 100]);
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
 
-        $this->actingAs($user)
+        $this
             ->post(route('invoices.appendices.store', $invoice), [
                 'files' => [UploadedFile::fake()->image('huge.png')->size(101)],
             ])
             ->assertSessionHasErrors('files.0');
     });
-
-    it('responds 404 when uploading to another user\'s invoice', function () {
-        $invoice = Invoice::factory()->create();
-
-        $this->actingAs(User::factory()->create())
-            ->post(route('invoices.appendices.store', $invoice), [
-                'files' => [UploadedFile::fake()->image('receipt.png')],
-            ])
-            ->assertNotFound();
-
-        expect($invoice->appendices()->count())->toBe(0);
-    });
 });
 
 describe('show', function () {
     it('serves the file inline to the invoice owner', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
         $appendix = attachAppendix($invoice);
 
-        $this->actingAs($user)
+        $this
             ->get(route('invoices.appendices.show', [$invoice, $appendix]))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png')
@@ -101,11 +83,10 @@ describe('show', function () {
     });
 
     it('responds 404 for an appendix that belongs to a different invoice', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
         $otherAppendix = attachAppendix(Invoice::factory()->create());
 
-        $this->actingAs($user)
+        $this
             ->get(route('invoices.appendices.show', [$invoice, $otherAppendix]))
             ->assertNotFound();
     });
@@ -113,11 +94,10 @@ describe('show', function () {
 
 describe('destroy', function () {
     it('removes the appendix and its file', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
         $appendix = attachAppendix($invoice);
 
-        $this->actingAs($user)
+        $this
             ->delete(route('invoices.appendices.destroy', [$invoice, $appendix]))
             ->assertRedirect();
 
@@ -125,26 +105,25 @@ describe('destroy', function () {
         Storage::disk(config('invoices.appendix_disk'))->assertMissing($appendix->getPathRelativeToRoot());
     });
 
-    it('responds 404 when removing an appendix of another user\'s invoice', function () {
+    it('responds 404 when removing an appendix through a different invoice', function () {
         $invoice = Invoice::factory()->create();
-        $appendix = attachAppendix($invoice);
+        $otherAppendix = attachAppendix(Invoice::factory()->create());
 
-        $this->actingAs(User::factory()->create())
-            ->delete(route('invoices.appendices.destroy', [$invoice, $appendix]))
+        $this
+            ->delete(route('invoices.appendices.destroy', [$invoice, $otherAppendix]))
             ->assertNotFound();
 
-        expect($invoice->appendices()->count())->toBe(1);
+        expect($otherAppendix->fresh())->not->toBeNull();
     });
 });
 
 describe('order', function () {
     it('changes the order the appendices are printed in', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
         $first = attachAppendix($invoice, 'first.png');
         $second = attachAppendix($invoice, 'second.png');
 
-        $this->actingAs($user)
+        $this
             ->put(route('invoices.appendices.order', $invoice), ['order' => [$second->id, $first->id]])
             ->assertSessionHasNoErrors();
 
@@ -152,12 +131,11 @@ describe('order', function () {
     });
 
     it('rejects an order that includes another invoice\'s appendix', function () {
-        $user = User::factory()->create();
-        $invoice = Invoice::factory()->for($user)->create();
+        $invoice = Invoice::factory()->create();
         $own = attachAppendix($invoice);
         $foreign = attachAppendix(Invoice::factory()->create());
 
-        $this->actingAs($user)
+        $this
             ->put(route('invoices.appendices.order', $invoice), ['order' => [$foreign->id]])
             ->assertSessionHasErrors('order.0');
 

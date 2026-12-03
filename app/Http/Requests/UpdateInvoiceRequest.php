@@ -6,7 +6,6 @@ use App\Concerns\InvoiceValidationRules;
 use App\Models\Invoice;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
@@ -15,16 +14,6 @@ use Illuminate\Validation\Rules\Unique;
 class UpdateInvoiceRequest extends FormRequest
 {
     use InvoiceValidationRules;
-
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        Gate::authorize('update', $this->invoice());
-
-        return true;
-    }
 
     /**
      * Prepare the data for validation.
@@ -44,7 +33,7 @@ class UpdateInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            ...$this->invoiceRules($this->user()->id, $this->invoice()->id),
+            ...$this->invoiceRules($this->invoice()->id),
             'added_suggestions' => ['nullable', 'array'],
             'added_suggestions.*' => ['integer', Rule::in($this->invoice()->appendices()->pluck('id')->all())],
         ];

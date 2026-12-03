@@ -8,7 +8,6 @@ use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,7 +36,6 @@ class InvoiceAppendixController extends Controller
      */
     public function show(Request $request, Invoice $invoice, Media $appendix): StreamedResponse
     {
-        Gate::authorize('view', $invoice);
 
         return $appendix->toInlineResponse($request);
     }
@@ -47,7 +45,6 @@ class InvoiceAppendixController extends Controller
      */
     public function destroy(Invoice $invoice, Media $appendix): RedirectResponse
     {
-        Gate::authorize('update', $invoice);
 
         $appendix->delete();
 

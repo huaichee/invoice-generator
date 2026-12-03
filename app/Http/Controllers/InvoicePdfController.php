@@ -8,7 +8,6 @@ use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
@@ -21,7 +20,6 @@ class InvoicePdfController extends Controller
      */
     public function __invoke(Request $request, Invoice $invoice, ExportInvoicePdf $exportInvoicePdf): Response|RedirectResponse
     {
-        Gate::authorize('view', $invoice);
 
         try {
             $pdf = $exportInvoicePdf->handle($invoice);
