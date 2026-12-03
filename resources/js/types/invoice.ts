@@ -56,7 +56,6 @@ export type InvoiceFormItem = {
 };
 
 export type InvoiceFormData = {
-    number: string;
     issue_date: string;
     due_date: string;
     currency: string;

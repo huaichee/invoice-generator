@@ -32,8 +32,8 @@ export default function EditInvoice({ invoice }: Props) {
 
                 <InvoiceForm
                     key={invoice.id}
+                    number={invoice.number}
                     initialValues={{
-                        number: invoice.number,
                         issue_date: invoice.issue_date,
                         due_date: invoice.due_date ?? '',
                         currency: invoice.currency,

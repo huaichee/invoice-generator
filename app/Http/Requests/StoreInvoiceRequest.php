@@ -7,7 +7,6 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Unique;
 
 class StoreInvoiceRequest extends FormRequest
 {
@@ -26,7 +25,7 @@ class StoreInvoiceRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, array<int, File|Unique|ValidationRule|array<mixed>|string>>
+     * @return array<string, array<int, File|ValidationRule|array<mixed>|string>>
      */
     public function rules(): array
     {

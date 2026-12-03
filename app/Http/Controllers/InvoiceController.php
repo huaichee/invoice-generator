@@ -41,6 +41,7 @@ class InvoiceController extends Controller
     /**
      * Show the form for creating a new invoice.
      *
+     * The number shown is a preview; the invoice gets its number when it is saved.
      * The sender details, currency and tax rate are carried over from the latest invoice.
      */
     public function create(GenerateInvoiceNumber $generateInvoiceNumber): Response
@@ -61,12 +62,14 @@ class InvoiceController extends Controller
     }
 
     /**
-     * Store a newly created invoice with its line items and appendices.
+     * Store a newly created invoice, numbered automatically, with its line items and appendices.
      */
-    public function store(StoreInvoiceRequest $request, AttachAppendix $attachAppendix): RedirectResponse
+    public function store(StoreInvoiceRequest $request, GenerateInvoiceNumber $generateInvoiceNumber, AttachAppendix $attachAppendix): RedirectResponse
     {
-        $invoice = DB::transaction(function () use ($request): Invoice {
-            $invoice = Invoice::query()->create($request->safe()->except(['items', 'appendices']));
+        $invoice = DB::transaction(function () use ($request, $generateInvoiceNumber): Invoice {
+            $invoice = new Invoice($request->safe()->except(['items', 'appendices']));
+            $invoice->number = $generateInvoiceNumber->handle();
+            $invoice->save();
 
             /** @var array<int, array{description: string, quantity: numeric-string, unit_price: numeric-string}> $items */
             $items = $request->validated('items');

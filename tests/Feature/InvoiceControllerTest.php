@@ -20,7 +20,6 @@ beforeEach(function () {
 function invoicePayload(array $overrides = []): array
 {
     return [
-        'number' => 'INV-0100',
         'issue_date' => '2026-12-01',
         'due_date' => '2026-12-31',
         'currency' => 'myr',
@@ -120,15 +119,17 @@ describe('store', function () {
     it('rejects an empty submission', function () {
         $this
             ->post(route('invoices.store'), [])
-            ->assertSessionHasErrors(['number', 'issue_date', 'currency', 'from_name', 'bill_to_name', 'tax_rate', 'items' => 'Add at least one line item.']);
+            ->assertSessionHasErrors(['issue_date', 'currency', 'from_name', 'bill_to_name', 'tax_rate', 'items' => 'Add at least one line item.']);
     });
 
-    it('rejects a number that is already used', function () {
-        Invoice::factory()->create(['number' => 'INV-0100']);
+    it('numbers the invoice automatically, ignoring a submitted number', function () {
+        Invoice::factory()->create(['number' => 'INV-0041']);
 
         $this
-            ->post(route('invoices.store'), invoicePayload())
-            ->assertSessionHasErrors(['number' => 'The number has already been taken.']);
+            ->post(route('invoices.store'), invoicePayload(['number' => 'HACKED-1']))
+            ->assertSessionHasNoErrors();
+
+        expect(Invoice::query()->latest('id')->first()->number)->toBe('INV-0042');
     });
 
     it('rejects a due date before the issue date', function () {
@@ -180,6 +181,16 @@ describe('update', function () {
         expect($invoice->bill_to_name)->toBe('Initech')
             ->and($invoice->items)->toHaveCount(1)
             ->and($invoice->items->first()->description)->toBe('Retainer');
+    });
+
+    it('keeps the invoice number when a different one is submitted', function () {
+        $invoice = Invoice::factory()->withItems(1)->create(['number' => 'INV-0100']);
+
+        $this
+            ->put(route('invoices.update', $invoice), invoicePayload(['number' => 'INV-9999']))
+            ->assertSessionHasNoErrors();
+
+        expect($invoice->refresh()->number)->toBe('INV-0100');
     });
 });
 

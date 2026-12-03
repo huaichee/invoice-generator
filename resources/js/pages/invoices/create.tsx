@@ -8,13 +8,8 @@ import type { InvoiceFormData } from '@/types';
 type Props = {
     defaults: Pick<
         InvoiceFormData,
-        | 'number'
-        | 'issue_date'
-        | 'currency'
-        | 'from_name'
-        | 'from_details'
-        | 'tax_rate'
-    > & { due_date: string | null };
+        'issue_date' | 'currency' | 'from_name' | 'from_details' | 'tax_rate'
+    > & { number: string; due_date: string | null };
 };
 
 export default function CreateInvoice({ defaults }: Props) {
@@ -29,9 +24,15 @@ export default function CreateInvoice({ defaults }: Props) {
                 />
 
                 <InvoiceForm
+                    number={defaults.number}
+                    numberHint="Assigned automatically when you save."
                     initialValues={{
-                        ...defaults,
+                        issue_date: defaults.issue_date,
                         due_date: defaults.due_date ?? '',
+                        currency: defaults.currency,
+                        from_name: defaults.from_name,
+                        from_details: defaults.from_details,
+                        tax_rate: defaults.tax_rate,
                         bill_to_name: '',
                         bill_to_details: '',
                         notes: '',

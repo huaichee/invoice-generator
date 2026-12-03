@@ -31,7 +31,6 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'number',
     'issue_date',
     'due_date',
     'currency',
