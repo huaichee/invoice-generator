@@ -229,8 +229,8 @@ export default function ShowInvoice({ invoice }: Props) {
                     <CardHeader>
                         <CardTitle>Appendices</CardTitle>
                         <CardDescription>
-                            Included in the PDF after the invoice, two per
-                            landscape page.
+                            Included in the PDF after the invoice, four per
+                            page.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>

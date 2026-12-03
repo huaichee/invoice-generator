@@ -112,8 +112,8 @@ export default function InvoiceAppendices({ invoiceId, appendices }: Props) {
                 <CardTitle>Appendices</CardTitle>
                 <CardDescription>
                     Invoices from other services, as PDF, PNG or JPEG. They are
-                    printed in this order, two per landscape page, after the
-                    invoice. Changes here are saved straight away.
+                    printed in this order, four per page, after the invoice.
+                    Changes here are saved straight away.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">

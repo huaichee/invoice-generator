@@ -481,8 +481,7 @@ export default function InvoiceForm({
                         <CardTitle>Appendices</CardTitle>
                         <CardDescription>
                             Invoices from other services, as PDF, PNG or JPEG.
-                            They are printed two per landscape page after the
-                            invoice.
+                            They are printed four per page after the invoice.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">

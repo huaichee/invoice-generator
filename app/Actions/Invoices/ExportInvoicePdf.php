@@ -18,19 +18,25 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Builds the printable invoice: the invoice itself on A4 portrait, followed by
- * every appendix page or image laid out two per A4 landscape sheet.
+ * every appendix page or image laid out four per A4 portrait sheet, in a 2×2 grid.
  */
 class ExportInvoicePdf
 {
-    private const float SHEET_WIDTH = 297.0;
+    private const float SHEET_WIDTH = 210.0;
 
-    private const float SHEET_HEIGHT = 210.0;
+    private const float SHEET_HEIGHT = 297.0;
+
+    private const int COLUMNS = 2;
+
+    private const int ROWS = 2;
 
     private const float SHEET_MARGIN = 10.0;
 
-    private const float SLOT_GUTTER = 10.0;
+    private const float SLOT_GUTTER = 8.0;
 
-    private const float CAPTION_HEIGHT = 6.0;
+    private const float CAPTION_HEIGHT = 5.0;
+
+    private const float CAPTION_FONT_SIZE = 7.0;
 
     /**
      * Larger images are downscaled; 2000px across a half sheet is still above 300 DPI.
@@ -146,27 +152,31 @@ class ExportInvoicePdf
      */
     private function appendAppendixSheets(Fpdi $document, array $items): void
     {
-        $slotWidth = (self::SHEET_WIDTH - 2 * self::SHEET_MARGIN - self::SLOT_GUTTER) / 2;
-        $contentTop = self::SHEET_MARGIN + self::CAPTION_HEIGHT;
-        $contentHeight = self::SHEET_HEIGHT - self::SHEET_MARGIN - $contentTop;
+        $itemsPerSheet = self::COLUMNS * self::ROWS;
+        $slotWidth = (self::SHEET_WIDTH - 2 * self::SHEET_MARGIN - (self::COLUMNS - 1) * self::SLOT_GUTTER) / self::COLUMNS;
+        $slotHeight = (self::SHEET_HEIGHT - 2 * self::SHEET_MARGIN - (self::ROWS - 1) * self::SLOT_GUTTER) / self::ROWS;
+        $contentHeight = $slotHeight - self::CAPTION_HEIGHT;
 
         foreach ($items as $index => $item) {
-            $slot = $index % 2;
+            $slot = $index % $itemsPerSheet;
 
             if ($slot === 0) {
-                $document->AddPage('L', 'A4');
+                $document->AddPage('P', 'A4');
             }
 
-            $slotLeft = self::SHEET_MARGIN + $slot * ($slotWidth + self::SLOT_GUTTER);
+            $slotLeft = self::SHEET_MARGIN + ($slot % self::COLUMNS) * ($slotWidth + self::SLOT_GUTTER);
+            $slotTop = self::SHEET_MARGIN + intdiv($slot, self::COLUMNS) * ($slotHeight + self::SLOT_GUTTER);
+            $contentTop = $slotTop + self::CAPTION_HEIGHT;
+
             $scale = min($slotWidth / $item['width'], $contentHeight / $item['height']);
             $width = $item['width'] * $scale;
             $height = $item['height'] * $scale;
             $left = $slotLeft + ($slotWidth - $width) / 2;
 
-            $document->SetFont('Helvetica', '', 8);
+            $document->SetFont('Helvetica', '', self::CAPTION_FONT_SIZE);
             $document->SetTextColor(90, 90, 90);
-            $document->SetXY($slotLeft, self::SHEET_MARGIN);
-            $document->Cell($slotWidth, self::CAPTION_HEIGHT - 1, $this->toPdfText($item['caption']), align: 'C');
+            $document->SetXY($slotLeft, $slotTop);
+            $document->Cell($slotWidth, self::CAPTION_HEIGHT - 1, $this->fitText($document, $this->toPdfText($item['caption']), $slotWidth), align: 'C');
 
             if (isset($item['template'])) {
                 $document->useTemplate($item['template'], $left, $contentTop, $width, $height);
@@ -178,6 +188,24 @@ class ExportInvoicePdf
             $document->SetLineWidth(0.2);
             $document->Rect($left, $contentTop, $width, $height);
         }
+    }
+
+    /**
+     * Shorten the text with an ellipsis until it fits the width in the current font.
+     */
+    private function fitText(Fpdi $document, string $text, float $width): string
+    {
+        $ellipsis = "\x85";
+
+        if ($document->GetStringWidth($text) <= $width) {
+            return $text;
+        }
+
+        while ($text !== '' && $document->GetStringWidth($text.$ellipsis) > $width) {
+            $text = substr($text, 0, -1);
+        }
+
+        return $text.$ellipsis;
     }
 
     /**

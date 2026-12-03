@@ -63,7 +63,7 @@ it('downloads the PDF as an attachment when requested', function () {
         ->assertHeader('Content-Disposition', 'attachment; filename="Invoice INV-0042.pdf"');
 });
 
-it('places appendix pages and images two per A4 landscape page after the invoice', function (int $imageCount, int $expectedSheets) {
+it('places appendix pages and images four per A4 portrait page after the invoice', function (int $imageCount, int $expectedSheets) {
     $invoice = Invoice::factory()->withItems(1)->create();
     attachFixture($invoice, 'two-page.pdf');
 
@@ -77,12 +77,12 @@ it('places appendix pages and images two per A4 landscape page after the invoice
     $response->assertOk();
     expect(exportedPages($response->getContent()))->toBe([
         ['orientation' => 'P', 'width' => 210, 'height' => 297],
-        ...array_fill(0, $expectedSheets, ['orientation' => 'L', 'width' => 297, 'height' => 210]),
+        ...array_fill(0, $expectedSheets, ['orientation' => 'P', 'width' => 210, 'height' => 297]),
     ]);
 })->with([
-    'two PDF pages fill one sheet' => [0, 1],
-    'an odd item gets a sheet of its own' => [1, 2],
-    'four items fill two sheets' => [2, 2],
+    'two items share one sheet' => [0, 1],
+    'four items fill one sheet' => [2, 1],
+    'a fifth item starts a new sheet' => [3, 2],
 ]);
 
 it('includes PNG images with transparency', function () {
@@ -114,7 +114,7 @@ it('rewrites PDFs with compressed cross-reference streams using Ghostscript', fu
     $response = $this->get(route('invoices.pdf', $invoice));
 
     $response->assertOk();
-    expect(array_column(exportedPages($response->getContent()), 'orientation'))->toBe(['P', 'L']);
+    expect(array_column(exportedPages($response->getContent()), 'orientation'))->toBe(['P', 'P']);
 });
 
 it('returns to the invoice with an error when an appendix cannot be read', function () {
