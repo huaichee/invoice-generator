@@ -56,7 +56,7 @@ describe('index', function () {
 });
 
 describe('create', function () {
-    it('suggests the next number and carries over the sender details of the latest invoice', function () {
+    it('suggests the next number, leaves the due date empty and carries over the sender details of the latest invoice', function () {
         Invoice::factory()->create([
             'number' => 'INV-2026-009',
             'currency' => 'MYR',
@@ -69,6 +69,7 @@ describe('create', function () {
             ->assertInertia(fn (Assert $page) => $page
                 ->component('invoices/create')
                 ->where('defaults.number', 'INV-2026-010')
+                ->where('defaults.due_date', null)
                 ->where('defaults.currency', 'MYR')
                 ->where('defaults.from_name', 'Acme Studio')
                 ->where('defaults.tax_rate', '8.00'),
@@ -106,6 +107,14 @@ describe('store', function () {
             ->and($invoice->taxInCents())->toBe(1926)
             ->and($invoice->appendices->pluck('file_name')->all())->toBe(['electricity.pdf', 'water.png']);
         Queue::assertPushed(ReadAppendixLineItem::class, 2);
+    });
+
+    it('creates an invoice without a due date', function () {
+        $this
+            ->post(route('invoices.store'), invoicePayload(['due_date' => '']))
+            ->assertSessionHasNoErrors();
+
+        expect(Invoice::query()->sole()->due_date)->toBeNull();
     });
 
     it('rejects an empty submission', function () {

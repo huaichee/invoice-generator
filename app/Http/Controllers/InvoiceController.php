@@ -51,7 +51,7 @@ class InvoiceController extends Controller
             'defaults' => [
                 'number' => $generateInvoiceNumber->handle(),
                 'issue_date' => today()->toDateString(),
-                'due_date' => today()->addDays(30)->toDateString(),
+                'due_date' => null,
                 'currency' => $latestInvoice->currency ?? config()->string('invoices.default_currency'),
                 'from_name' => $latestInvoice->from_name ?? '',
                 'from_details' => $latestInvoice->from_details ?? '',

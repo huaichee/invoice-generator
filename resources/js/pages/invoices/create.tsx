@@ -10,12 +10,11 @@ type Props = {
         InvoiceFormData,
         | 'number'
         | 'issue_date'
-        | 'due_date'
         | 'currency'
         | 'from_name'
         | 'from_details'
         | 'tax_rate'
-    >;
+    > & { due_date: string | null };
 };
 
 export default function CreateInvoice({ defaults }: Props) {
@@ -32,6 +31,7 @@ export default function CreateInvoice({ defaults }: Props) {
                 <InvoiceForm
                     initialValues={{
                         ...defaults,
+                        due_date: defaults.due_date ?? '',
                         bill_to_name: '',
                         bill_to_details: '',
                         notes: '',
