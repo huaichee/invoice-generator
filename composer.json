@@ -1,11 +1,11 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "huaichee/invoice-generator",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Create, clone and export invoices with appendices as a single PDF.",
     "keywords": [
-        "laravel",
-        "framework"
+        "invoice",
+        "pdf"
     ],
     "license": "MIT",
     "require": {
