@@ -8,7 +8,7 @@ beforeEach(function () {
     Storage::fake(config('invoices.appendix_disk'));
 });
 
-it('clones the invoice with its line items and appendices as a new invoice dated today', function () {
+it('clones the invoice with its line items, but not its appendices, as a new invoice dated today', function () {
     $this->travelTo('2026-12-03');
     $original = Invoice::factory()->withItems(2)->create([
         'number' => 'INV-0007',
@@ -28,8 +28,7 @@ it('clones the invoice with its line items and appendices as a new invoice dated
         ->and($copy->bill_to_name)->toBe($original->bill_to_name)
         ->and($copy->items->map->only(['description', 'quantity', 'unit_price'])->all())
         ->toBe($original->items->map->only(['description', 'quantity', 'unit_price'])->all())
-        ->and($copy->appendices->pluck('file_name')->all())->toBe(['receipt.png'])
-        ->and($copy->appendices->first()->id)->not->toBe($original->appendices->first()->id)
+        ->and($copy->appendices)->toBeEmpty()
         ->and($original->fresh()->appendices)->toHaveCount(1);
 });
 

@@ -5,16 +5,17 @@ namespace App\Actions\Invoices;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use Illuminate\Support\Facades\DB;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class DuplicateInvoice
 {
     public function __construct(private GenerateInvoiceNumber $generateInvoiceNumber) {}
 
     /**
-     * Copy the invoice, its line items and its appendices into a new invoice dated today.
+     * Copy the invoice and its line items into a new invoice dated today.
      *
      * The new invoice gets the next free number and keeps the original payment term.
+     * Appendices are not copied: they are other services' bills for the original
+     * period, so each month's invoice gets its own.
      */
     public function handle(Invoice $invoice): Invoice
     {
@@ -36,10 +37,6 @@ class DuplicateInvoice
                     'quantity',
                     'unit_price',
                 ]))->all(),
-            );
-
-            $invoice->appendices->each(
-                fn (Media $appendix): Media => $appendix->copy($copy, Invoice::APPENDIX_COLLECTION, config()->string('invoices.appendix_disk')),
             );
 
             return $copy;
