@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use Barryvdh\DomPDF\Facade\Pdf;
 use GdImage;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use RuntimeException;
 use setasign\Fpdi\Fpdi;
@@ -349,7 +350,10 @@ class ExportInvoicePdf
 
     private function temporaryPath(string $extension): string
     {
-        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'invoice-export-'.bin2hex(random_bytes(8)).'.'.$extension;
+        $directory = config()->string('invoices.temporary_directory');
+        File::ensureDirectoryExists($directory);
+
+        $path = $directory.DIRECTORY_SEPARATOR.'invoice-export-'.bin2hex(random_bytes(8)).'.'.$extension;
 
         $this->temporaryFiles[] = $path;
 

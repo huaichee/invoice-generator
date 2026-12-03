@@ -30,6 +30,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Working Directory
+    |--------------------------------------------------------------------------
+    |
+    | Where appendices are copied, converted and rendered while exporting a
+    | PDF or reading text. Files are removed as soon as they are processed.
+    |
+    */
+
+    'temporary_directory' => env('INVOICE_TEMPORARY_DIRECTORY', storage_path('app/tmp')),
+
+    /*
+    |--------------------------------------------------------------------------
     | Ghostscript
     |--------------------------------------------------------------------------
     |
@@ -40,5 +52,22 @@ return [
     */
 
     'ghostscript_binary' => env('GHOSTSCRIPT_BINARY', 'gs'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | OCR
+    |--------------------------------------------------------------------------
+    |
+    | Appendices are read with Tesseract to suggest a line item (the vendor
+    | and the total). PDFs with a text layer are read directly; scanned PDFs
+    | have their first pages rendered with Ghostscript and then OCR'd.
+    |
+    */
+
+    'tesseract_binary' => env('TESSERACT_BINARY', 'tesseract'),
+
+    'ocr_language' => env('INVOICE_OCR_LANGUAGE', 'eng'),
+
+    'ocr_max_pages' => (int) env('INVOICE_OCR_MAX_PAGES', 3),
 
 ];

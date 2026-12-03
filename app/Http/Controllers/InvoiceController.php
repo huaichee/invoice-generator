@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Invoices\AttachAppendix;
 use App\Actions\Invoices\GenerateInvoiceNumber;
+use App\Enums\LineItemSuggestionStatus;
 use App\Http\Requests\StoreInvoiceRequest;
 use App\Http\Requests\UpdateInvoiceRequest;
 use App\Http\Resources\InvoiceResource;
+use App\Jobs\ReadAppendixLineItem;
 use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class InvoiceController extends Controller
 {
@@ -61,7 +65,7 @@ class InvoiceController extends Controller
     /**
      * Store a newly created invoice with its line items and appendices.
      */
-    public function store(StoreInvoiceRequest $request): RedirectResponse
+    public function store(StoreInvoiceRequest $request, AttachAppendix $attachAppendix): RedirectResponse
     {
         $invoice = DB::transaction(function () use ($request): Invoice {
             $invoice = $request->user()->invoices()->create($request->safe()->except(['items', 'appendices']));
@@ -77,7 +81,7 @@ class InvoiceController extends Controller
         $appendices = $request->file('appendices', []);
 
         foreach ($appendices as $appendix) {
-            $invoice->addMedia($appendix)->toMediaCollection(Invoice::APPENDIX_COLLECTION);
+            $attachAppendix->handle($invoice, $appendix);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invoice created.')]);
@@ -115,15 +119,25 @@ class InvoiceController extends Controller
 
     /**
      * Update the invoice and replace its line items.
+     *
+     * Suggestions from appendices that the user added to the items are marked as added.
      */
     public function update(UpdateInvoiceRequest $request, Invoice $invoice): RedirectResponse
     {
         DB::transaction(function () use ($request, $invoice): void {
-            $invoice->update($request->safe()->except('items'));
+            $invoice->update($request->safe()->except(['items', 'added_suggestions']));
 
             /** @var array<int, array{description: string, quantity: numeric-string, unit_price: numeric-string}> $items */
             $items = $request->validated('items');
             $invoice->replaceItems($items);
+
+            $invoice->appendices()
+                ->whereKey($request->validated('added_suggestions', []))
+                ->get()
+                ->each(fn (Media $appendix) => $appendix->setCustomProperty(ReadAppendixLineItem::PROPERTY, [
+                    ...(array) $appendix->getCustomProperty(ReadAppendixLineItem::PROPERTY, []),
+                    'status' => LineItemSuggestionStatus::Added->value,
+                ])->save());
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invoice updated.')]);

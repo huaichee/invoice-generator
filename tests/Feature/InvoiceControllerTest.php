@@ -1,13 +1,17 @@
 <?php
 
+use App\Enums\LineItemSuggestionStatus;
+use App\Jobs\ReadAppendixLineItem;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Storage::fake(config('invoices.appendix_disk'));
+    Queue::fake();
 });
 
 /**
@@ -112,6 +116,7 @@ describe('store', function () {
             ->and($invoice->subtotalInCents())->toBe(32100)
             ->and($invoice->taxInCents())->toBe(1926)
             ->and($invoice->appendices->pluck('file_name')->all())->toBe(['electricity.pdf', 'water.png']);
+        Queue::assertPushed(ReadAppendixLineItem::class, 2);
     });
 
     it('rejects an empty submission', function () {
@@ -188,6 +193,44 @@ describe('update', function () {
         expect($invoice->bill_to_name)->toBe('Initech')
             ->and($invoice->items)->toHaveCount(1)
             ->and($invoice->items->first()->description)->toBe('Retainer');
+    });
+});
+
+describe('update suggestions', function () {
+    it('marks the suggestions the user added to the line items as added', function () {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->for($user)->create(['number' => 'INV-0100']);
+        $added = $invoice->addMedia(UploadedFile::fake()->image('water.png'))
+            ->withCustomProperties([ReadAppendixLineItem::PROPERTY => ['status' => 'ready', 'description' => 'Water', 'amount' => '42.40']])
+            ->toMediaCollection(Invoice::APPENDIX_COLLECTION);
+        $untouched = $invoice->addMedia(UploadedFile::fake()->image('power.png'))
+            ->withCustomProperties([ReadAppendixLineItem::PROPERTY => ['status' => 'ready', 'description' => 'Power', 'amount' => '80.00']])
+            ->toMediaCollection(Invoice::APPENDIX_COLLECTION);
+
+        $this->actingAs($user)
+            ->put(route('invoices.update', $invoice), invoicePayload(['added_suggestions' => [$added->id]]))
+            ->assertSessionHasNoErrors();
+
+        expect($added->fresh()->getCustomProperty(ReadAppendixLineItem::PROPERTY))->toBe([
+            'status' => LineItemSuggestionStatus::Added->value,
+            'description' => 'Water',
+            'amount' => '42.40',
+        ])->and($untouched->fresh()->getCustomProperty(ReadAppendixLineItem::PROPERTY)['status'])->toBe('ready');
+    });
+
+    it('rejects suggestions from another invoice\'s appendices', function () {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->for($user)->create(['number' => 'INV-0100']);
+        $foreign = Invoice::factory()->create()
+            ->addMedia(UploadedFile::fake()->image('water.png'))
+            ->withCustomProperties([ReadAppendixLineItem::PROPERTY => ['status' => 'ready']])
+            ->toMediaCollection(Invoice::APPENDIX_COLLECTION);
+
+        $this->actingAs($user)
+            ->put(route('invoices.update', $invoice), invoicePayload(['added_suggestions' => [$foreign->id]]))
+            ->assertSessionHasErrors('added_suggestions.0');
+
+        expect($foreign->fresh()->getCustomProperty(ReadAppendixLineItem::PROPERTY)['status'])->toBe('ready');
     });
 });
 

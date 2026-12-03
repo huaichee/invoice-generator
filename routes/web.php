@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\InvoiceAppendixController;
 use App\Http\Controllers\InvoiceAppendixOrderController;
+use App\Http\Controllers\InvoiceAppendixSuggestionController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceDuplicateController;
 use App\Http\Controllers\InvoicePdfController;
@@ -28,6 +29,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('invoices.appendices', InvoiceAppendixController::class)
             ->only(['store', 'show', 'destroy'])
             ->parameters(['appendices' => 'appendix']);
+
+        Route::delete('invoices/{invoice}/appendices/{appendix}/suggestion', [InvoiceAppendixSuggestionController::class, 'destroy'])
+            ->name('invoices.appendices.suggestion.destroy');
     });
 });
 

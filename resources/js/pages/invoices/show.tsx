@@ -7,6 +7,7 @@ import {
     ImageIcon,
     Pencil,
     Printer,
+    ScanText,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -27,6 +28,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { usePollWhileReadingAppendices } from '@/hooks/use-poll-while-reading-appendices';
 import { formatDate, formatMoney, formatQuantity } from '@/lib/invoice';
 import { duplicate, edit, index, pdf, show } from '@/routes/invoices';
 import type { BreadcrumbItem, Invoice } from '@/types';
@@ -38,6 +40,10 @@ type Props = {
 export default function ShowInvoice({ invoice }: Props) {
     const [confirmingDeletion, setConfirmingDeletion] = useState(false);
     const appendices = invoice.appendices ?? [];
+    usePollWhileReadingAppendices(appendices);
+    const suggestionCount = appendices.filter(
+        (appendix) => appendix.line_item_suggestion?.status === 'ready',
+    ).length;
     const money = (cents: number) => formatMoney(cents, invoice.currency);
 
     setLayoutProps<{ breadcrumbs: BreadcrumbItem[] }>({
@@ -108,6 +114,20 @@ export default function ShowInvoice({ invoice }: Props) {
                         </Button>
                     </div>
                 </div>
+
+                {suggestionCount > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3 text-sm">
+                        <span className="flex items-center gap-2">
+                            <ScanText className="size-4 text-muted-foreground" />
+                            {suggestionCount === 1
+                                ? '1 line item was read from the appendices.'
+                                : `${suggestionCount} line items were read from the appendices.`}
+                        </span>
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={edit(invoice.id)}>Review</Link>
+                        </Button>
+                    </div>
+                )}
 
                 <Card>
                     <CardContent className="space-y-8">

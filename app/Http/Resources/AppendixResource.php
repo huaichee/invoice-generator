@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Jobs\ReadAppendixLineItem;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -24,6 +25,7 @@ class AppendixResource extends JsonResource
             'mime_type' => $this->mime_type,
             'size' => $this->human_readable_size,
             'url' => route('invoices.appendices.show', [$this->model_id, $this->id]),
+            'line_item_suggestion' => $this->getCustomProperty(ReadAppendixLineItem::PROPERTY),
         ];
     }
 }

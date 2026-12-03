@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { FileText, ImageIcon, Plus, Trash2, X } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
+import LineItemSuggestions from '@/components/line-item-suggestions';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -15,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMoney, invoiceTotalsCents, lineTotalCents } from '@/lib/invoice';
-import type { InvoiceFormData, InvoiceFormItem } from '@/types';
+import type { Appendix, InvoiceFormData, InvoiceFormItem } from '@/types';
 
 export const APPENDIX_ACCEPT =
     '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg';
@@ -29,6 +30,8 @@ type Props = {
     submitLabel: string;
     /** Let the user pick appendix files to upload together with the invoice. */
     withAppendixUpload?: boolean;
+    /** The saved invoice's appendices, whose OCR suggestions can be added as line items. */
+    suggestionSource?: { invoiceId: number; appendices: Appendix[] };
     cancel?: ReactNode;
 };
 
@@ -44,6 +47,7 @@ export default function InvoiceForm({
     method,
     submitLabel,
     withAppendixUpload = false,
+    suggestionSource,
     cancel,
 }: Props) {
     const form = useForm<InvoiceFormValues>({
@@ -51,6 +55,7 @@ export default function InvoiceForm({
         items:
             initialValues.items.length > 0 ? initialValues.items : [emptyItem],
         appendices: [],
+        added_suggestions: [],
     });
     const errors = form.errors as Record<string, string | undefined>;
     const totals = invoiceTotalsCents(form.data.items, form.data.tax_rate);
@@ -72,6 +77,24 @@ export default function InvoiceForm({
             'items',
             form.data.items.filter((_, itemIndex) => itemIndex !== index),
         );
+    }
+
+    function addSuggestion(
+        description: string,
+        amount: string,
+        appendixId: number,
+    ) {
+        const item = { description, quantity: '1', unit_price: amount };
+        const onlyBlankLine =
+            form.data.items.length === 1 &&
+            form.data.items[0].description === '' &&
+            form.data.items[0].unit_price === '';
+
+        form.setData((data) => ({
+            ...data,
+            items: onlyBlankLine ? [item] : [...data.items, item],
+            added_suggestions: [...(data.added_suggestions ?? []), appendixId],
+        }));
     }
 
     function addAppendices(files: FileList | null) {
@@ -368,6 +391,23 @@ export default function InvoiceForm({
                     ))}
 
                     <InputError message={errors.items} />
+
+                    {suggestionSource && (
+                        <LineItemSuggestions
+                            invoiceId={suggestionSource.invoiceId}
+                            appendices={suggestionSource.appendices}
+                            currency={currency}
+                            addedIds={form.data.added_suggestions ?? []}
+                            onAdd={(appendix) =>
+                                addSuggestion(
+                                    appendix.line_item_suggestion.description ??
+                                        appendix.file_name,
+                                    appendix.line_item_suggestion.amount,
+                                    appendix.id,
+                                )
+                            }
+                        />
+                    )}
 
                     <div className="flex flex-col gap-4 pt-2 sm:flex-row sm:items-start sm:justify-between">
                         <Button

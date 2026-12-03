@@ -1,13 +1,16 @@
 <?php
 
+use App\Jobs\ReadAppendixLineItem;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 beforeEach(function () {
     Storage::fake(config('invoices.appendix_disk'));
+    Queue::fake();
 });
 
 function attachAppendix(Invoice $invoice, string $fileName = 'receipt.png'): Media
@@ -32,6 +35,20 @@ describe('store', function () {
             ->assertRedirect();
 
         expect($invoice->appendices()->pluck('file_name')->all())->toBe(['first.png', 'bill.pdf', 'photo.jpg']);
+    });
+
+    it('queues reading each uploaded file for a line item suggestion', function () {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->for($user)->create();
+
+        $this->actingAs($user)->post(route('invoices.appendices.store', $invoice), [
+            'files' => [UploadedFile::fake()->image('water.png')],
+        ]);
+
+        $appendix = $invoice->appendices()->sole();
+
+        expect($appendix->getCustomProperty(ReadAppendixLineItem::PROPERTY))->toBe(['status' => 'pending']);
+        Queue::assertPushed(ReadAppendixLineItem::class, fn (ReadAppendixLineItem $job) => $job->appendix->is($appendix));
     });
 
     it('rejects files that are not PDF, PNG or JPEG', function () {

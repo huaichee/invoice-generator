@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Invoices\AttachAppendix;
 use App\Http\Requests\StoreInvoiceAppendixRequest;
 use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
@@ -17,13 +18,13 @@ class InvoiceAppendixController extends Controller
     /**
      * Attach uploaded files to the end of the invoice's appendices.
      */
-    public function store(StoreInvoiceAppendixRequest $request, Invoice $invoice): RedirectResponse
+    public function store(StoreInvoiceAppendixRequest $request, Invoice $invoice, AttachAppendix $attachAppendix): RedirectResponse
     {
         /** @var array<int, UploadedFile> $files */
         $files = $request->file('files', []);
 
         foreach ($files as $file) {
-            $invoice->addMedia($file)->toMediaCollection(Invoice::APPENDIX_COLLECTION);
+            $attachAppendix->handle($invoice, $file);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('{1} Appendix added.|[2,*] :count appendices added.', count($files))]);

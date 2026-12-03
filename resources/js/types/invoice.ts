@@ -1,9 +1,24 @@
+export type LineItemSuggestionStatus =
+    | 'pending'
+    | 'ready'
+    | 'no_match'
+    | 'failed'
+    | 'added'
+    | 'dismissed';
+
+export type LineItemSuggestion = {
+    status: LineItemSuggestionStatus;
+    description?: string | null;
+    amount?: string | null;
+};
+
 export type Appendix = {
     id: number;
     file_name: string;
     mime_type: string;
     size: string;
     url: string;
+    line_item_suggestion: LineItemSuggestion | null;
 };
 
 export type InvoiceItem = {
@@ -52,6 +67,7 @@ export type InvoiceFormData = {
     tax_rate: string;
     notes: string;
     items: InvoiceFormItem[];
+    added_suggestions?: number[];
 };
 
 export type Paginated<T> = {

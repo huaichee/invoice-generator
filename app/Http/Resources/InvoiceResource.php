@@ -41,7 +41,7 @@ class InvoiceResource extends JsonResource
             'subtotal_cents' => $this->whenLoaded('items', fn (): int => $this->subtotalInCents()),
             'tax_cents' => $this->whenLoaded('items', fn (): int => $this->taxInCents()),
             'total_cents' => $this->whenLoaded('items', fn (): int => $this->totalInCents()),
-            'appendices' => AppendixResource::collection($this->whenLoaded('appendices')),
+            'appendices' => $this->whenLoaded('appendices', fn (): array => AppendixResource::collection($this->appendices)->resolve($request)),
             'appendices_count' => $this->whenCounted('appendices'),
         ];
     }
