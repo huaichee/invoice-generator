@@ -24,7 +24,7 @@ class InvoiceFactory extends Factory
             'number' => 'INV-'.fake()->unique()->numerify('#####'),
             'issue_date' => $issueDate,
             'due_date' => (clone $issueDate)->modify('+30 days'),
-            'currency' => 'USD',
+            'currency' => 'MYR',
             'from_name' => fake()->company(),
             'from_details' => fake()->address(),
             'bill_to_name' => fake()->company(),

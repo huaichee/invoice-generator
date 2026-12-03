@@ -61,7 +61,7 @@ export default function InvoiceForm({
     const totals = invoiceTotalsCents(form.data.items, form.data.tax_rate);
     const currency = /^[A-Z]{3}$/.test(form.data.currency)
         ? form.data.currency
-        : 'USD';
+        : 'MYR';
 
     function updateItem(index: number, changes: Partial<InvoiceFormItem>) {
         form.setData(
@@ -186,7 +186,7 @@ export default function InvoiceForm({
                                 )
                             }
                             maxLength={3}
-                            placeholder="USD"
+                            placeholder="MYR"
                             className="uppercase"
                             required
                         />

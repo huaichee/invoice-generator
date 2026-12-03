@@ -61,7 +61,7 @@ trait InvoiceValidationRules
     protected function invoiceMessages(): array
     {
         return [
-            'currency.regex' => 'The currency must be a 3-letter code, such as USD.',
+            'currency.regex' => 'The currency must be a 3-letter code, such as MYR.',
             'items.required' => 'Add at least one line item.',
             'items.*.description.required' => 'Each line item needs a description.',
             'items.*.quantity.gt' => 'The quantity must be greater than 0.',

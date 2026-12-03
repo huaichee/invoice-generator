@@ -12,7 +12,7 @@ return [
     |
     */
 
-    'default_currency' => env('INVOICE_DEFAULT_CURRENCY', 'USD'),
+    'default_currency' => env('INVOICE_DEFAULT_CURRENCY', 'MYR'),
 
     /*
     |--------------------------------------------------------------------------

@@ -131,7 +131,7 @@ describe('store', function () {
     it('rejects an invalid currency code', function () {
         $this
             ->post(route('invoices.store'), invoicePayload(['currency' => 'RM']))
-            ->assertSessionHasErrors(['currency' => 'The currency must be a 3-letter code, such as USD.']);
+            ->assertSessionHasErrors(['currency' => 'The currency must be a 3-letter code, such as MYR.']);
     });
 
     it('rejects a line item with a quantity of zero', function () {
